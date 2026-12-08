@@ -1,0 +1,52 @@
+/* VOICE: calm office tool, plain words, nothing in the way of the work.
+   IDEA: the DR pad itself: the pink receipt sits on the desk and fills as you review.
+   PICTURE: the live DR sheet, drawn to the form's own layout, text in dot-matrix courier.
+   COLOUR and TYPE: white, emerald #00a86b for actions, DR pink #ffd6e0, black; Schibsted Grotesk.
+   LAYOUT: job list left, editor middle, DR sheet right; stacks on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0d0d0d,#eef5f1);--soft:light-dark(#5b605d,#a9b8b0);--line:light-dark(#dfe3e1,#1f3a2e);--card:light-dark(#f6f8f7,#0a2218);--em:#00a86b;--pink:#ffd6e0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:18px;font-weight:800}
+button,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.go{background:var(--em);border-color:var(--em);color:#fff}.btn:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:24px max(4vw,16px) 16px;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(26px,3.4vw,40px);font-weight:800}.top p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.pass{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}.passrow{display:flex;gap:8px}.pass input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:200px}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1.05fr);gap:24px;padding:24px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+@media(max-width:1180px){.wrap{grid-template-columns:240px minmax(0,1fr)}.sheetcol{grid-column:1/-1}}
+@media(max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.jobs{display:grid;gap:8px;margin:12px 0}
+.job{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;display:grid;gap:2px}
+.job[aria-current=true]{border-color:var(--em);background:color-mix(in srgb,var(--em) 10%,transparent)}
+.job b{font-size:15px}.job span{font-size:13px;color:var(--soft)}
+.job .st{font-size:12px;font-weight:600;color:var(--em)}.job .st.wait{color:var(--soft)}.job .st.err{color:#d23b55}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;font-size:14px;color:var(--soft)}
+.drop.on{border-color:var(--em)}.drop label{display:inline-flex;align-items:center;min-height:44px;color:var(--em);font-weight:600;cursor:pointer}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.small{font-size:13px;color:var(--soft)}
+.ed{display:grid;gap:14px;align-content:start}
+.srf{background:var(--card);border-radius:12px;padding:14px 16px;font-size:14px}
+.srf dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0 0}.srf dt{color:var(--soft)}.srf dd{margin:0}
+.srf img{max-width:100%;border-radius:8px;margin-top:10px}
+.f{display:grid;gap:4px}.f span{font-size:13px;font-weight:600;color:var(--soft)}
+.f input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.items{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:64px 72px minmax(0,1fr) 44px;gap:6px}
+.it input{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.it button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-size:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.sheetcol{display:grid;gap:14px;align-content:start}
+.pad{background:#cfd6d2;border-radius:14px;padding:clamp(10px,2vw,20px)}
+.pad svg{display:block;width:100%;height:auto;background:#fde7ee;box-shadow:0 2px 0 #e6bfcc,0 10px 24px rgba(0,0,0,.18)}
+.cal{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.cal .f input{width:110px}
+.coc{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.coc table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.coc td,.coc th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}.coc td.n{text-align:right;width:6em;white-space:nowrap}
+.coc tr.on td{font-weight:600;background:color-mix(in srgb,var(--em) 12%,transparent)}
+.msg{font-size:14px;min-height:1.5em}
