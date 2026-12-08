@@ -28,12 +28,12 @@ button,input{font:inherit;color:inherit}
 <style>
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:24px max(4vw,16px) 16px;border-bottom:1px solid var(--line)}
 .top h1{font-size:clamp(26px,3.4vw,40px);font-weight:800}.top p{margin:6px 0 0;color:var(--soft);max-width:62ch}
-.pass{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}.pass input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:200px}
+.pass{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}.passrow{display:flex;gap:8px}.pass input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:200px}
 </style>
 <header class="top">
   <div><h1>From SRF to a printed DR and COC</h1>
   <p>Pick a branch request or upload a photo of a new SRF. Check the details, then download the DR for the Epson LQ-310 and the COC for the LaserJet.</p></div>
-  <label class="pass">Access code <input id="pass" type="password" autocomplete="off"></label>
+  <div class="pass"><label for="pass">Access code</label><div class="passrow"><input id="pass" type="password" autocomplete="off"><button class="btn go" id="passGo" type="button">Enter</button></div></div>
 </header>
 
 <style>
@@ -150,7 +150,7 @@ let cur=0,nextNo=store.get('nextNo',22183),off=store.get('off',{x:0,y:0});
 const rebuild=keep=>{const k=jobs[cur];jobs=[...uploaded,...emailJobs,...samples];const i=jobs.indexOf(keep??k);cur=i<0?0:i};
 $('ox').value=off.x;$('oy').value=off.y;
 $('pass').value=store.get('pass','');
-$('pass').addEventListener('change',e=>{store.set('pass',e.target.value.trim());loadInbox()});
+const submitPass=()=>{store.set('pass',$('pass').value.trim());loadInbox()};$('passGo').addEventListener('click',submitPass);$('pass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitPass()}});
 $('cat').innerHTML=CAT.map(c=>`<option value="${esc(c)}">`).join('');
 
 function renderJobs(){$('jobs').innerHTML=jobs.map((j,i)=>`<button class="job" type="button" data-i="${i}" aria-current="${i===cur}"><b>${esc(j.srf.branch||'Reading SRF…')}</b><span>${esc([j.srf.code,fmtDate(j.srf.date)].filter(Boolean).join(' · '))}</span><span class="st ${j.status.startsWith('Reading')||j.status==='Sample'?'wait':j.err?'err':''}">${esc(j.status)}</span></button>`).join('')}
