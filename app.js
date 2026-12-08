@@ -87,8 +87,8 @@ const pass=()=>store.get('pass','');
 async function api(path,opts){const r=await fetch(path,Object.assign({},opts,{headers:Object.assign({'content-type':'application/json','x-passcode':pass()},(opts||{}).headers)}));let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||('Error '+r.status));return j}
 
 async function loadInbox(){if(!pass()){$('inbox').textContent='Enter the access code to load SRFs from email.';return}$('inbox').textContent='Checking the inbox…';
- try{const rows=await api('/api/jobs');const keep=jobs[cur];emailJobs=(rows||[]).map(r=>{if(r.status!=='OK')return mkJob(cleanSrf({branch:'Could not read SRF'}),{status:r.status||'Reading failed',err:true,from:String(r.from||''),photo:https(r.photo)});return mkJob(cleanSrf(r.data),{status:'From email, please check',from:String(r.from||''),photo:https(r.photo)})});
-  rebuild(keep);renderAll();$('inbox').textContent=`${emailJobs.length} from email · updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`}
+ try{const rows=await api('/api/jobs');const keep=jobs[cur],old=new Map(emailJobs.map(j=>[j.photo,j]));const before=emailJobs.length;emailJobs=(rows||[]).map(r=>{const was=old.get(https(r.photo));if(was&&!was.err&&r.status==='OK')return was;if(r.status!=='OK')return mkJob(cleanSrf({branch:'Could not read SRF'}),{status:r.status||'Reading failed',err:true,from:String(r.from||''),photo:https(r.photo)});return mkJob(cleanSrf(r.data),{status:'From email, please check',from:String(r.from||''),photo:https(r.photo)})});
+  rebuild(keep);if(jobs[cur]===keep)renderJobs();else renderAll();$('inbox').textContent=`${emailJobs.length} from email · updated ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`}
  catch(e){$('inbox').textContent=e.message==='unauthorized'?'Access code is wrong.':'Could not load the inbox. '+e.message}}
 $('refresh').addEventListener('click',loadInbox);
 
@@ -103,4 +103,6 @@ const dz=$('drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>
 dz.addEventListener('drop',e=>{e.preventDefault();upload(e.dataTransfer.files[0])});
 
 rebuild();renderAll();loadInbox();
+setInterval(()=>{if(document.visibilityState==='visible'&&pass())loadInbox()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pass())loadInbox()});
 }

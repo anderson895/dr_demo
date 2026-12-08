@@ -1,14 +1,16 @@
 /**
  * SRF Inbox Reader (Google Apps Script, bound to a Google Sheet)
- * Every 5 minutes: finds new emails with SRF photos, saves each photo to Drive,
+ * Every minute: finds new emails with SRF photos, saves each photo to Drive,
  * asks the AI to read it, and adds a row to this Sheet. The website reads the rows.
  *
  * Script Properties to set (Project Settings > Script properties):
- *   ANTHROPIC_KEY  your AI API key
+ *   GEMINI_KEY     free Google Gemini API key (used first when set)
+ *   ANTHROPIC_KEY  Claude API key (used when GEMINI_KEY is not set)
  *   SHEET_KEY      any secret word, the same one you put in Vercel as SHEET_KEY
  */
 const SEARCH = 'has:attachment subject:SRF -label:SRF-Done newer_than:14d'; // for testing: only emails with "SRF" in the subject
-const MODEL = 'claude-sonnet-5-5';
+const CLAUDE_MODEL = 'claude-sonnet-5-5';
+const GEMINI_MODEL = 'gemini-flash-latest';
 const PROMPT = `You read a photo of a Cebuana Lhuillier (CLH) Service Request Form sent to Crown Jewel Enterprise, a security system supplier. Layouts vary by branch. Read it and plan the Delivery Receipt.
 Standard item names (use these exact names when one fits): 8 Channel DVR; 6TB HDD; 4TB HDD; Dome Camera; Dome w/ Audio; Vandal Proof Cam; Centralized Power Supply (CPS); Discreet Camera; Metal Enclosure; Motion Sensor; Arming Button; Door Sensor; 12V Lead Acid Battery; Panic Button; Signal Booster; SIM Slot; Antenna; Siren; Main Board; GSM Modem; LCD Screen; Power Board.
 How the office writes DRs, from past jobs:
@@ -17,21 +19,21 @@ How the office writes DRs, from past jobs:
 - Problem "Alarm not reporting, defective arming button" -> problem line "Alarm not reporting"; items: 1 Arming Button
 Reply with only JSON: {"branch":"CLH ...","code":"","address":"","contact":"","phone":"","date":"YYYY-MM-DD","problem":"reported problem as written","probLine":"short problem line","items":[{"qty":1,"unit":"pc","article":""}]}. Use "" for anything not visible. Only suggest items the problem supports.`;
 
-/** Run once by hand: makes the header row, the label, the Drive folder and the 5-minute timer. */
+/** Run once by hand: makes the header row, the label, the Drive folder and the 1-minute timer. */
 function setup() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   if (sh.getLastRow() === 0) sh.appendRow(['Received', 'From', 'Subject', 'Photo', 'Status', 'Data']);
   if (!GmailApp.getUserLabelByName('SRF-Done')) GmailApp.createLabel('SRF-Done');
   folder_();
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('processInbox').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('processInbox').timeBased().everyMinutes(1).create();
   processInbox();
 }
 
 function processInbox() {
   const props = PropertiesService.getScriptProperties();
-  const key = props.getProperty('ANTHROPIC_KEY');
-  if (!key) throw new Error('Set ANTHROPIC_KEY in Script properties');
+  const key = { gemini: props.getProperty('GEMINI_KEY'), claude: props.getProperty('ANTHROPIC_KEY') };
+  if (!key.gemini && !key.claude) throw new Error('Set GEMINI_KEY or ANTHROPIC_KEY in Script properties');
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   const label = GmailApp.getUserLabelByName('SRF-Done') || GmailApp.createLabel('SRF-Done');
   const folder = folder_();
@@ -55,15 +57,35 @@ function processInbox() {
 }
 
 function read_(blob, type, key) {
-  const body = { model: MODEL, max_tokens: 1500, messages: [{ role: 'user', content: [
-    { type: 'image', source: { type: 'base64', media_type: type, data: Utilities.base64Encode(blob.getBytes()) } },
+  const data = Utilities.base64Encode(blob.getBytes());
+  return key.gemini ? readGemini_(data, type, key.gemini) : readClaude_(data, type, key.claude);
+}
+
+function readGemini_(data, type, key) {
+  const body = { contents: [{ parts: [ { inline_data: { mime_type: type, data: data } }, { text: PROMPT } ] }],
+    generationConfig: { responseMimeType: 'application/json' } };
+  const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) });
+  const j = JSON.parse(r.getContentText());
+  if (r.getResponseCode() !== 200) throw new Error((j.error && j.error.message) || 'AI error ' + r.getResponseCode());
+  const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+  return json_(parts.map(p => p.text || '').join(''));
+}
+
+function readClaude_(data, type, key) {
+  const body = { model: CLAUDE_MODEL, max_tokens: 1500, messages: [{ role: 'user', content: [
+    { type: 'image', source: { type: 'base64', media_type: type, data: data } },
     { type: 'text', text: PROMPT } ] }] };
   const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(body) });
   const j = JSON.parse(r.getContentText());
   if (r.getResponseCode() !== 200) throw new Error((j.error && j.error.message) || 'AI error ' + r.getResponseCode());
-  const text = (j.content || []).map(c => c.text || '').join('');
+  return json_((j.content || []).map(c => c.text || '').join(''));
+}
+
+function json_(text) {
   return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 }
 
